@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plakat – Silnik DDA (Reinforcement Learning)</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --rule: #e2e8f0;
+      --rule-strong: #cbd5e1;
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #e2e8f0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Pasek pomocniczy widoczny tylko na ekranie (znika przy druku / PDF) */
+    .screen-bar {
+      width: 1080px;
+      max-width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 10px 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .screen-bar button {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .screen-bar button:hover {
+      background: #047857;
+    }
+
+    /* Właściwy plakat: dokładny pion 9:16 (1080 x 1920 px) */
+    .poster {
+      width: 1080px;
+      height: 1920px;
+      background: var(--bg);
+      padding: 64px 68px 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.16);
+      overflow: hidden;
+    }
+
+    .mono {
+      font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+    }
+
+    /* 1. NAGŁÓWEK */
+    .header {
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 28px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .eyebrow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .header h1 {
+      font-size: 48px;
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 16px;
+    }
+
+    .header .lead {
+      font-size: 20px;
+      line-height: 1.45;
+      color: var(--muted);
+      max-width: 880px;
+    }
+
+    /* Wspólny nagłówek sekcji */
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--subtle);
+      margin-bottom: 14px;
+    }
+
+    /* 2. PROBLEM I CEL */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 44px;
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .two-col h2 {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+
+    .two-col p {
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .two-col strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* 3. JAK DZIAŁA SYSTEM (4 KROKI) */
+    .flow-section {
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-top: 3px solid var(--ink);
+      padding: 18px 16px;
+    }
+
+    .step-card.is-accent {
+      border-top-color: var(--accent);
+      background: var(--accent-soft);
+      border-color: #a7f3d0;
+    }
+
+    .step-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--subtle);
+      margin-bottom: 8px;
+    }
+
+    .step-card.is-accent .step-num {
+      color: var(--accent);
+    }
+
+    .step-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .step-desc {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    /* 4. KLUCZOWE WYNIKI (3 LICZBY) */
+    .kpi-section {
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+    }
+
+    .kpi-item {
+      border-left: 3px solid var(--rule-strong);
+      padding-left: 20px;
+    }
+
+    .kpi-item.primary {
+      border-left-color: var(--accent);
+    }
+
+    .kpi-value {
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .kpi-item.primary .kpi-value {
+      color: var(--accent);
+    }
+
+    .kpi-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .kpi-sub {
+      font-size: 13.5px;
+      color: var(--subtle);
+    }
+
+    /* 5. GŁÓWNY WYKRES */
+    .chart-section {
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .chart-frame {
+      border: 1px solid var(--rule);
+      background: #ffffff;
+      padding: 14px 16px 10px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .chart-frame svg {
+      width: 100%;
+      height: auto;
+      max-height: 550px;
+      display: block;
+    }
+
+    .chart-caption {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--subtle);
+    }
+
+    /* 6. PORÓWNANIE + TECHNOLOGIE */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 44px;
+      align-items: start;
+    }
+
+    table.results {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    table.results th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--subtle);
+      border-bottom: 1.5px solid var(--ink);
+      padding: 0 8px 10px 0;
+    }
+
+    table.results th.num,
+    table.results td.num {
+      text-align: right;
+      padding-right: 0;
+      padding-left: 12px;
+    }
+
+    table.results td {
+      padding: 11px 8px 11px 0;
+      border-bottom: 1px solid var(--rule);
+      color: var(--muted);
+    }
+
+    table.results tr.highlight td {
+      color: var(--ink);
+      font-weight: 700;
+      background: var(--accent-soft);
+      border-bottom-color: #a7f3d0;
+    }
+
+    table.results tr.highlight td:first-child {
+      padding-left: 8px;
+      color: #065f46;
+    }
+
+    table.results tr.highlight td:last-child {
+      padding-right: 8px;
+    }
+
+    .stack-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stack-row {
+      display: grid;
+      grid-template-columns: 124px 1fr;
+      gap: 12px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .stack-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .stack-key {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stack-val {
+      color: var(--muted);
+    }
+
+    /* 7. STOPKA */
+    .footer {
+      border-top: 1.5px solid var(--ink);
+      padding-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .footer strong {
+      color: var(--ink);
+    }
+
+    @page {
+      size: 1080px 1920px;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .screen-bar {
+        display: none;
+      }
+      .poster {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="screen-bar">
+    <span>Podgląd plakatu (9:16 pionowy · 1080×1920 px) — możesz dowolnie edytować teksty w pliku HTML</span>
+    <button onclick="window.print()">Zapisz jako PDF / Drukuj</button>
+  </div>
+
+  <main class="poster">
+    <!-- 1. NAGŁÓWEK -->
+    <header class="header">
+      <div class="eyebrow mono">
+        <span class="eyebrow-dot"></span>
+        System DDA · Uczenie ze wzmocnieniem (DQN)
+      </div>
+      <h1>Silnik dynamicznej adaptacji poziomu trudności w grach</h1>
+      <p class="lead">
+        Aplikacja testowa <strong>Aim Trainer</strong> sprzężona z serwerem uczenia maszynowego,
+        która w czasie rzeczywistym dopasowuje wymagania gry do umiejętności gracza.
+      </p>
+    </header>
+
+    <!-- 2. PROBLEM I CEL -->
+    <section class="two-col">
+      <div>
+        <div class="section-label mono">01 / Problem</div>
+        <h2>Ograniczenia statycznych poziomów trudności</h2>
+        <p>
+          Sztywny podział na tryb łatwy, średni i trudny nie nadąża za zróżnicowaniem graczy
+          ani zmianą ich formy w trakcie sesji. Skutkiem jest <strong>frustracja</strong> u osób
+          początkujących lub <strong>nuda</strong> u graczy zaawansowanych.
+        </p>
+      </div>
+      <div>
+        <div class="section-label mono">02 / Założenie</div>
+        <h2>Utrzymanie gracza w strefie Flow</h2>
+        <p>
+          Agent RL dąży do utrzymania celności w optymalnym przedziale <strong>65%–85%</strong>
+          (cel: <strong>75%</strong>), regulując rozmiar celu (<span class="mono">20–120 px</span>)
+          oraz czas jego ekspozycji (<span class="mono">400–2000 ms</span>) przy pomocy Gaussowskiej funkcji nagrody.
+        </p>
+      </div>
+    </section>
+
+    <!-- 3. JAK TO DZIAŁA -->
+    <section class="flow-section">
+      <div class="section-label mono">03 / Architektura i pętla decyzyjna</div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num mono">KROK 01</div>
+          <div class="step-title">Środowisko testowe</div>
+          <div class="step-desc">
+            Gra webowa zlicza trafienia i pudła w oknie kroczącym ostatnich 15 strzałów.
+          </div>
+        </div>
+        <div class="step-card">
+          <div class="step-num mono">KROK 02</div>
+          <div class="step-title">Komunikacja JSON</div>
+          <div class="step-desc">
+            Co 5 strzałów frontend wysyła asynchroniczne żądanie <span class="mono">POST /api/rl-step</span>.
+          </div>
+        </div>
+        <div class="step-card is-accent">
+          <div class="step-num mono">KROK 03</div>
+          <div class="step-title">Agent DQN (PyTorch)</div>
+          <div class="step-desc">
+            Sieć MLP (<span class="mono">4→64→64→5</span>) ocenia stan i wybiera jedną z 5 dyskretnych akcji.
+          </div>
+        </div>
+        <div class="step-card">
+          <div class="step-num mono">KROK 04</div>
+          <div class="step-title">Aktualizacja celu</div>
+          <div class="step-desc">
+            Mnożnik (<span class="mono">×0,85 … ×1,15</span>) płynnie skaluje rozmiar i czas wyświetlania celu.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. KLUCZOWE LICZBY -->
+    <section class="kpi-section">
+      <div class="section-label mono">04 / Kluczowe rezultaty (ewaluacja deterministyczna, ε = 0)</div>
+      <div class="kpi-grid">
+        <div class="kpi-item primary">
+          <div class="kpi-value">69,4%</div>
+          <div class="kpi-title">Czasu w strefie Flow</div>
+          <div class="kpi-sub">vs 15,0% w grze bez adaptacji (4,6× lepiej)</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-value">7,7 pp</div>
+          <div class="kpi-title">Średni błąd od celu 75%</div>
+          <div class="kpi-sub">vs 27,0 pp bez adaptacji i 33,5 pp losowo</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-value">&lt; 1 ms</div>
+          <div class="kpi-title">Czas decyzji modelu</div>
+          <div class="kpi-sub">lekka sieć 4 805 parametrów na CPU</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. WYKRES ADAPTACJI -->
+    <section class="chart-section">
+      <div class="section-label mono">05 / Przebieg adaptacji dla 4 profili graczy</div>
+      <div class="chart-frame">
+        <svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560" style="font-family:Segoe UI,Arial,sans-serif;background:#ffffff">
+          <text x="450.0" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#0f172a">Adaptacja trudności przez wytrenowany model DQN (ε = 0)</text>
+          <rect x="70" y="55" width="645" height="202.5" fill="#f8fafc" stroke="#cbd5e1"/>
+          <rect x="70" y="85.4" width="645" height="40.5" fill="#bbf7d0" opacity="0.45"/>
+          <line x1="70" y1="257.5" x2="715" y2="257.5" stroke="#e2e8f0"/><text x="62" y="261.5" text-anchor="end" font-size="11" fill="#475569">0%</text><line x1="70" y1="206.9" x2="715" y2="206.9" stroke="#e2e8f0"/><text x="62" y="210.9" text-anchor="end" font-size="11" fill="#475569">25%</text><line x1="70" y1="156.2" x2="715" y2="156.2" stroke="#e2e8f0"/><text x="62" y="160.2" text-anchor="end" font-size="11" fill="#475569">50%</text><line x1="70" y1="105.6" x2="715" y2="105.6" stroke="#e2e8f0"/><text x="62" y="109.6" text-anchor="end" font-size="11" fill="#475569">75%</text><line x1="70" y1="55.0" x2="715" y2="55.0" stroke="#e2e8f0"/><text x="62" y="59.0" text-anchor="end" font-size="11" fill="#475569">100%</text>
+          <line x1="70" y1="105.6" x2="715" y2="105.6" stroke="#15803d" stroke-width="1.5" stroke-dasharray="6,4"/>
+          <polyline fill="none" stroke="#dc2626" stroke-width="2.4" points="70.0,228.8 92.2,212.5 114.5,185.5 136.7,148.6 159.0,117.3 181.2,101.9 203.4,87.6 225.7,83.7 247.9,83.7 270.2,122.3 292.4,167.9 314.7,155.0 336.9,114.7 359.1,83.7 381.4,83.7 403.6,94.0 425.9,106.6 448.1,119.7 470.3,134.1 492.6,120.1 514.8,107.2 537.1,120.5 559.3,107.6 581.6,120.9 603.8,87.4 626.0,83.7 648.3,83.7 670.5,94.0 692.8,106.6 715.0,95.3"/><polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="70.0,156.2 92.2,129.2 114.5,101.7 136.7,93.7 159.0,86.6 181.2,114.9 203.4,124.9 225.7,115.1 247.9,105.9 270.2,115.4 292.4,106.2 314.7,83.2 336.9,76.9 359.1,71.8 381.4,92.3 403.6,121.4 425.9,153.8 448.1,143.6 470.3,133.3 492.6,123.2 514.8,155.6 537.1,165.8 559.3,174.1 581.6,166.1 603.8,139.6 626.0,112.0 648.3,88.2 670.5,81.1 692.8,88.5 715.0,81.3"/><polyline fill="none" stroke="#059669" stroke-width="2.4" points="70.0,77.1 92.2,91.3 114.5,86.9 136.7,82.8 159.0,79.0 181.2,82.9 203.4,87.1 225.7,91.7 247.9,87.2 270.2,91.8 292.4,96.7 314.7,101.9 336.9,96.8 359.1,92.1 381.4,87.6 403.6,92.2 425.9,97.1 448.1,102.3 470.3,107.8 492.6,102.5 514.8,97.4 537.1,92.7 559.3,97.6 581.6,92.9 603.8,88.3 626.0,84.2 648.3,80.3 670.5,84.3 692.8,88.6 715.0,93.3"/><polyline fill="none" stroke="#7c3aed" stroke-width="2.4" points="70.0,220.6 92.2,196.1 114.5,159.0 136.7,117.3 159.0,89.3 181.2,83.0 203.4,110.8 225.7,143.7 247.9,149.0 270.2,132.2 292.4,98.1 314.7,74.7 336.9,65.5 359.1,63.1 381.4,74.2 403.6,91.7 425.9,95.9 448.1,85.1 470.3,76.7 492.6,79.6 514.8,96.3 537.1,99.2 559.3,101.9 581.6,104.6 603.8,107.2 626.0,109.7 648.3,110.8 670.5,111.8 692.8,101.8 715.0,93.0"/>
+          <text x="18" y="156.2" transform="rotate(-90 18,156.2)" text-anchor="middle" font-size="12" fill="#334155">Prawd. trafienia gracza</text>
+          <rect x="70" y="302.5" width="645" height="202.5" fill="#f8fafc" stroke="#cbd5e1"/>
+          <line x1="70" y1="505.0" x2="715" y2="505.0" stroke="#e2e8f0"/><text x="62" y="509.0" text-anchor="end" font-size="11" fill="#475569">20px</text><line x1="70" y1="454.4" x2="715" y2="454.4" stroke="#e2e8f0"/><text x="62" y="458.4" text-anchor="end" font-size="11" fill="#475569">45px</text><line x1="70" y1="403.8" x2="715" y2="403.8" stroke="#e2e8f0"/><text x="62" y="407.8" text-anchor="end" font-size="11" fill="#475569">70px</text><line x1="70" y1="353.1" x2="715" y2="353.1" stroke="#e2e8f0"/><text x="62" y="357.1" text-anchor="end" font-size="11" fill="#475569">95px</text><line x1="70" y1="302.5" x2="715" y2="302.5" stroke="#e2e8f0"/><text x="62" y="306.5" text-anchor="end" font-size="11" fill="#475569">120px</text><polyline fill="none" stroke="#dc2626" stroke-width="2.4" points="70.0,444.2 92.2,430.1 114.5,411.9 136.7,391.6 159.0,369.3 181.2,343.0 203.4,312.6 225.7,302.5 247.9,302.5 270.2,339.0 292.4,369.3 314.7,361.2 336.9,332.9 359.1,302.5 381.4,302.5 403.6,314.6 425.9,326.8 448.1,336.9 470.3,347.0 492.6,336.9 514.8,326.8 537.1,336.9 559.3,326.8 581.6,336.9 603.8,306.6 626.0,302.5 648.3,302.5 670.5,314.6 692.8,326.8 715.0,316.7"/><polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="70.0,444.2 92.2,430.1 114.5,411.9 136.7,405.8 159.0,399.7 181.2,422.0 203.4,428.1 225.7,422.0 247.9,415.9 270.2,422.0 292.4,415.9 314.7,395.6 336.9,387.6 359.1,379.4 381.4,403.8 403.6,424.0 425.9,442.2 448.1,436.1 470.3,430.1 492.6,424.0 514.8,442.2 537.1,448.3 559.3,452.4 581.6,448.3 603.8,434.1 626.0,417.9 648.3,399.7 670.5,391.6 692.8,399.7 715.0,391.6"/><polyline fill="none" stroke="#059669" stroke-width="2.4" points="70.0,444.2 92.2,460.4 114.5,456.4 136.7,452.4 159.0,448.3 181.2,452.4 203.4,456.4 225.7,460.4 247.9,456.4 270.2,460.4 292.4,464.5 314.7,468.6 336.9,464.5 359.1,460.4 381.4,456.4 403.6,460.4 425.9,464.5 448.1,468.6 470.3,472.6 492.6,468.6 514.8,464.5 537.1,460.4 559.3,464.5 581.6,460.4 603.8,456.4 626.0,452.4 648.3,448.3 670.5,452.4 692.8,456.4 715.0,460.4"/><polyline fill="none" stroke="#7c3aed" stroke-width="2.4" points="70.0,444.2 92.2,430.1 114.5,411.9 136.7,391.6 159.0,369.3 181.2,361.2 203.4,389.6 225.7,413.9 247.9,419.9 270.2,413.9 292.4,393.6 314.7,371.4 336.9,345.0 359.1,334.9 381.4,367.3 403.6,393.6 425.9,401.7 448.1,393.6 470.3,385.5 492.6,393.6 514.8,415.9 537.1,422.0 559.3,428.1 581.6,434.1 603.8,440.2 626.0,446.3 648.3,450.3 670.5,454.4 692.8,450.3 715.0,446.3"/><text x="70.0" y="525.0" text-anchor="middle" font-size="11" fill="#475569">1</text><text x="203.4" y="525.0" text-anchor="middle" font-size="11" fill="#475569">7</text><text x="381.4" y="525.0" text-anchor="middle" font-size="11" fill="#475569">15</text><text x="537.1" y="525.0" text-anchor="middle" font-size="11" fill="#475569">22</text><text x="715.0" y="525.0" text-anchor="middle" font-size="11" fill="#475569">30</text>
+          <text x="18" y="403.8" transform="rotate(-90 18,403.8)" text-anchor="middle" font-size="12" fill="#334155">Rozmiar celu (px)</text>
+          <text x="392.5" y="546" text-anchor="middle" font-size="12" fill="#334155">Krok adaptacji RL (co 5 strzałów)</text>
+          <g>
+            <rect x="725" y="55" width="165" height="150" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+            <line x1="731" y1="75" x2="753" y2="75" stroke="#dc2626" stroke-width="3"/><text x="759" y="79" font-size="11" fill="#1e293b">Początkujący</text><line x1="731" y1="99" x2="753" y2="99" stroke="#2563eb" stroke-width="3"/><text x="759" y="103" font-size="11" fill="#1e293b">Średniozaawansowany</text><line x1="731" y1="123" x2="753" y2="123" stroke="#059669" stroke-width="3"/><text x="759" y="127" font-size="11" fill="#1e293b">Zaawansowany (Pro)</text><line x1="731" y1="147" x2="753" y2="147" stroke="#7c3aed" stroke-width="3"/><text x="759" y="151" font-size="11" fill="#1e293b">Dynamiczny (Rozgrzewka)</text>
+            <rect x="731" y="173" width="22" height="10" fill="#bbf7d0" stroke="#15803d" stroke-width="0.8"/>
+            <text x="759" y="182" font-size="11" fill="#15803d">Strefa Flow (65-85%)</text>
+          </g>
+        </svg>
+      </div>
+      <div class="chart-caption">
+        Symulacja na 4 profilach graczy (300 epizodów treningowych, 45 000 strzałów). Dla początkującego model powiększa cel (109 px), dla zaawansowanego zmniejsza (43 px).
+      </div>
+    </section>
+
+    <!-- 6. PORÓWNANIE I TECHNOLOGIE -->
+    <section class="bottom-grid">
+      <div>
+        <div class="section-label mono">06 / Porównanie strategii (średnia po profilach)</div>
+        <table class="results">
+          <thead>
+            <tr>
+              <th>Strategia</th>
+              <th class="num">MAE od 75%</th>
+              <th class="num">Strefa Flow</th>
+              <th class="num">Nagroda</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Statyczny (bez DDA)</td>
+              <td class="num mono">27,0 pp</td>
+              <td class="num mono">15,0%</td>
+              <td class="num mono">-0,314</td>
+            </tr>
+            <tr>
+              <td>Losowy agent</td>
+              <td class="num mono">33,5 pp</td>
+              <td class="num mono">16,1%</td>
+              <td class="num mono">-0,491</td>
+            </tr>
+            <tr class="highlight">
+              <td>DQN (RL)</td>
+              <td class="num mono">7,7 pp</td>
+              <td class="num mono">69,4%</td>
+              <td class="num mono">+0,394</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <div class="section-label mono">07 / Stos technologiczny</div>
+        <div class="stack-list">
+          <div class="stack-row">
+            <div class="stack-key">Frontend</div>
+            <div class="stack-val">React 19, TypeScript, Vite 8, Tailwind CSS v4</div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-key">Komunikacja</div>
+            <div class="stack-val">HTTP REST, JSON (RFC 8259), Fetch API, Pydantic</div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-key">Backend ML</div>
+            <div class="stack-val">Python 3.13 (venv), FastAPI, Uvicorn, PyTorch, NumPy</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. STOPKA -->
+    <footer class="footer">
+      <div><strong>Autor:</strong> Kacper Orłowski &middot; <span>Środowisko testowe: Aim Trainer (SPA)</span></div>
+      <div class="mono">2026</div>
+    </footer>
+  </main>
+</body>
+</html>
